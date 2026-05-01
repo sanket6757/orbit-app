@@ -1,0 +1,40 @@
+{% extends 'base_auth.html' %}
+{% block title %}Sign In – ORBIT{% endblock %}
+{% block content %}
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-logo">⚡</div>
+    <div class="auth-title">ORBIT</div>
+    <div class="auth-subtitle">Sign in to your workspace</div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate>
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input type="text" class="form-control" name="username" placeholder="Enter username" required autofocus>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-lock"></i></span>
+          <input type="password" class="form-control" name="password" placeholder="Enter password" required>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 py-2">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+      </button>
+    </form>
+
+    <hr class="auth-divider">
+    <p class="text-center mb-3" style="color:var(--text-secondary);font-size:.875rem">
+      No account? <a href="{{ url_for('auth.register') }}" class="auth-link">Create one</a>
+    </p>
+    <div class="auth-demo">
+      <i class="bi bi-info-circle me-1"></i>
+      <strong>Demo:</strong> username <code>admin</code> · password <code>admin123</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

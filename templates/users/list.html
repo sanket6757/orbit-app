@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Team – ORBIT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h3 class="page-title"><i class="bi bi-people-fill"></i>Team Members</h3>
+    <p class="page-subtitle">{{ users|length }} member(s)</p>
+  </div>
+  <a href="{{ url_for('auth.register') }}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add Member</a>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if users %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+          <th>#</th><th>Member</th><th>Email</th><th>Role</th><th>Tasks</th><th>Joined</th><th class="text-end">Actions</th>
+        </tr></thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td style="color:var(--text-muted);font-size:.8rem">{{ loop.index }}</td>
+            <td>
+              <div class="d-flex align-items-center gap-3">
+                <div class="avatar {% if user.is_admin() %}avatar-admin{% endif %}">{{ user.username[0].upper() }}</div>
+                <div>
+                  <div class="fw-semibold" style="color:var(--text-primary)">{{ user.username }}
+                    {% if user.id == current_user.id %}<span class="badge ms-1" style="background:rgba(99,102,241,0.2);color:#a5b4fc;border:1px solid rgba(99,102,241,0.3);font-size:.65rem">You</span>{% endif %}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td style="color:var(--text-secondary)">{{ user.email }}</td>
+            <td>
+              <span class="badge" style="{% if user.is_admin() %}background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.3){% else %}background:rgba(100,116,139,0.15);color:#94a3b8;border:1px solid rgba(100,116,139,0.3){% endif %}">
+                {% if user.is_admin() %}⚙{% else %}👤{% endif %} {{ user.role.title() }}
+              </span>
+            </td>
+            <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ user.tasks_assigned|length }}</span></td>
+            <td style="color:var(--text-muted);font-size:.8rem">{{ user.created_at.strftime('%b %d, %Y') }}</td>
+            <td class="text-end">
+              {% if user.id != current_user.id %}
+              <div class="d-flex gap-2 justify-content-end">
+                <form method="POST" action="{{ url_for('users.toggle_role', user_id=user.id) }}">
+                  <button class="btn btn-sm btn-outline-warning">
+                    <i class="bi bi-arrow-repeat me-1"></i>→ {{ 'Member' if user.is_admin() else 'Admin' }}
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('users.delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete {{ user.username }}?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-person-x"></i></button>
+                </form>
+              </div>
+              {% else %}
+              <span style="color:var(--text-muted);font-size:.8rem;font-style:italic">Current user</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-people"></i><p>No users found.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

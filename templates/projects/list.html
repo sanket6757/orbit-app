@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Projects – ORBIT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h3 class="page-title"><i class="bi bi-folder2-open"></i>Projects</h3>
+    <p class="page-subtitle">{{ projects|length }} project(s)</p>
+  </div>
+  {% if current_user.is_admin() %}
+  <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">
+    <i class="bi bi-plus-circle me-1"></i>New Project
+  </a>
+  {% endif %}
+</div>
+
+{% if projects %}
+<div class="row g-4">
+  {% for project in projects %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100 project-card">
+      <div class="card-body">
+        <!-- Color accent top bar -->
+        <div style="height:3px;background:var(--grad-primary);border-radius:3px;margin-bottom:18px"></div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h5 class="fw-bold mb-0" style="font-family:'Syne',sans-serif;color:var(--text-primary)">{{ project.name }}</h5>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ project.total_tasks }} tasks</span>
+        </div>
+        {% if project.description %}
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:16px">{{ project.description[:90] }}{% if project.description|length > 90 %}…{% endif %}</p>
+        {% else %}
+        <p style="color:var(--text-muted);font-size:.85rem;font-style:italic;margin-bottom:16px">No description</p>
+        {% endif %}
+
+        <div class="row g-2 mb-3 text-center">
+          <div class="col-4">
+            <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:8px">
+              <div class="fw-bold" style="color:#6ee7b7;font-family:'Syne',sans-serif">{{ project.completed_tasks }}</div>
+              <div style="font-size:.7rem;color:var(--text-muted)">Done</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:8px;padding:8px">
+              <div class="fw-bold" style="color:#fcd34d;font-family:'Syne',sans-serif">{{ project.pending_tasks }}</div>
+              <div style="font-size:.7rem;color:var(--text-muted)">Pending</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div style="background:rgba(99,102,241,0.1);border:1px solid rgba(99,102,241,0.2);border-radius:8px;padding:8px">
+              <div class="fw-bold" style="color:#a5b4fc;font-family:'Syne',sans-serif">{{ project.progress_percent }}%</div>
+              <div style="font-size:.7rem;color:var(--text-muted)">Progress</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress mb-3" style="height:6px">
+          <div class="progress-bar" style="width:{{ project.progress_percent }}%"></div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <small style="color:var(--text-muted)"><i class="bi bi-calendar3 me-1"></i>{{ project.created_at.strftime('%b %d, %Y') }}</small>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('projects.project_detail', project_id=project.id) }}" class="btn btn-sm btn-primary">
+              <i class="bi bi-eye me-1"></i>View
+            </a>
+            {% if current_user.is_admin() %}
+            <form method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}"
+                  onsubmit="return confirm('Delete {{ project.name }}? All tasks will be removed.')">
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body">
+  <div class="empty-state">
+    <i class="bi bi-folder-x"></i>
+    <p>No projects found.</p>
+    {% if current_user.is_admin() %}
+    <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary"><i class="bi bi-plus-circle me-2"></i>Create First Project</a>
+    {% endif %}
+  </div>
+</div></div>
+{% endif %}
+{% endblock %}

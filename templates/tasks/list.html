@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Tasks – ORBIT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h3 class="page-title"><i class="bi bi-check2-square"></i>Tasks</h3>
+    <p class="page-subtitle">{{ tasks|length }} task(s) shown</p>
+  </div>
+  {% if current_user.is_admin() %}
+  <a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary"><i class="bi bi-plus-square me-1"></i>New Task</a>
+  {% endif %}
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-sm-4 col-lg-3">
+        <label class="form-label">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          <option value="pending" {% if status_filter=='pending' %}selected{% endif %}>Pending</option>
+          <option value="completed" {% if status_filter=='completed' %}selected{% endif %}>Completed</option>
+        </select>
+      </div>
+      <div class="col-sm-4 col-lg-3">
+        <label class="form-label">Priority</label>
+        <select name="priority" class="form-select form-select-sm">
+          <option value="">All Priorities</option>
+          <option value="high" {% if priority_filter=='high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if priority_filter=='medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if priority_filter=='low' %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="col-sm-4 col-lg-3">
+        <label class="form-label">Project</label>
+        <select name="project_id" class="form-select form-select-sm">
+          <option value="">All Projects</option>
+          {% for p in projects %}<option value="{{ p.id }}" {% if project_filter==p.id|string %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary btn-sm ms-1"><i class="bi bi-x-circle me-1"></i>Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if tasks %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr>
+          <th width="32">#</th><th>Task</th><th>Project</th>
+          {% if current_user.is_admin() %}<th>Assignee</th>{% endif %}
+          <th>Priority</th><th>Status</th><th>Deadline</th><th class="text-end">Actions</th>
+        </tr></thead>
+        <tbody>
+          {% for task in tasks %}
+          <tr class="{% if task.is_overdue %}table-danger-light{% endif %}">
+            <td style="color:var(--text-muted);font-size:.8rem">{{ loop.index }}</td>
+            <td>
+              <div class="fw-semibold" style="color:var(--text-primary)">{{ task.title }}</div>
+              {% if task.description %}<small style="color:var(--text-muted)">{{ task.description[:60] }}{% if task.description|length > 60 %}…{% endif %}</small>{% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('projects.project_detail', project_id=task.project.id) }}" class="text-decoration-none">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="bi bi-folder2 me-1"></i>{{ task.project.name }}</span>
+              </a>
+            </td>
+            {% if current_user.is_admin() %}
+            <td>{% if task.assignee %}<div class="d-flex align-items-center gap-2"><span class="avatar-xs">{{ task.assignee.username[0].upper() }}</span><span style="color:var(--text-secondary)">{{ task.assignee.username }}</span></div>{% else %}<span style="color:var(--text-muted)">—</span>{% endif %}</td>
+            {% endif %}
+            <td><span class="badge bg-{{ task.priority_badge }}-subtle text-{{ task.priority_badge }} border border-{{ task.priority_badge }}-subtle">{{ task.priority.title() }}</span></td>
+            <td><span class="badge bg-{{ task.status_badge }}-subtle text-{{ task.status_badge }}">{% if task.status=='completed' %}✓{% else %}○{% endif %} {{ task.status.title() }}</span></td>
+            <td>
+              {% if task.deadline %}
+              <span class="{% if task.is_overdue %}text-danger fw-semibold{% else %}text-secondary{% endif %}" style="font-size:.8rem">
+                {% if task.is_overdue %}<i class="bi bi-exclamation-triangle-fill me-1"></i>OVERDUE{% else %}{{ task.deadline.strftime('%b %d, %Y') }}{% endif %}
+              </span>
+              {% else %}<span style="color:var(--text-muted)">—</span>{% endif %}
+            </td>
+            <td class="text-end">
+              <div class="d-flex gap-1 justify-content-end">
+                <form method="POST" action="{{ url_for('tasks.toggle_status', task_id=task.id) }}">
+                  <button class="btn btn-sm btn-outline-{% if task.status=='completed' %}secondary{% else %}success{% endif %}">
+                    <i class="bi bi-{% if task.status=='completed' %}arrow-counterclockwise{% else %}check-lg{% endif %}"></i>
+                  </button>
+                </form>
+                <a href="{{ url_for('tasks.edit_task', task_id=task.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                {% if current_user.is_admin() %}
+                <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete?')">
+                  <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="bi bi-inbox"></i>
+      <p>No tasks found.</p>
+      {% if current_user.is_admin() %}<a href="{{ url_for('tasks.create_task') }}" class="btn btn-primary">Create Task</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

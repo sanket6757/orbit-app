@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Edit Task – ORBIT{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h3 class="page-title"><i class="bi bi-pencil-square"></i>Edit Task</h3>
+    <p class="page-subtitle">{{ task.title }}</p>
+  </div>
+  <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="POST" action="{{ url_for('tasks.edit_task', task_id=task.id) }}" novalidate>
+          {% if current_user.is_admin() %}
+          <div class="mb-3">
+            <label class="form-label">Task Title <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" name="title" value="{{ task.title }}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Description</label>
+            <textarea class="form-control" name="description" rows="3">{{ task.description or '' }}</textarea>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label">Project</label>
+              <select class="form-select" name="project_id">
+                {% for p in projects %}<option value="{{ p.id }}" {% if p.id==task.project_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Assign To</label>
+              <select class="form-select" name="assigned_to">
+                <option value="">Unassigned</option>
+                {% for m in members %}<option value="{{ m.id }}" {% if m.id==task.assigned_to %}selected{% endif %}>{{ m.username }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-3 mb-3">
+            <div class="col-md-4">
+              <label class="form-label">Priority</label>
+              <select class="form-select" name="priority">
+                <option value="low" {% if task.priority=='low' %}selected{% endif %}>🟢 Low</option>
+                <option value="medium" {% if task.priority=='medium' %}selected{% endif %}>🟡 Medium</option>
+                <option value="high" {% if task.priority=='high' %}selected{% endif %}>🔴 High</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Status</label>
+              <select class="form-select" name="status">
+                <option value="pending" {% if task.status=='pending' %}selected{% endif %}>⏳ Pending</option>
+                <option value="completed" {% if task.status=='completed' %}selected{% endif %}>✅ Completed</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Deadline</label>
+              <input type="date" class="form-control" name="deadline" value="{{ task.deadline.isoformat() if task.deadline else '' }}">
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-info mb-4"><i class="bi bi-info-circle me-2"></i>As a Member, you can only update the status.</div>
+          <div class="p-3 mb-4" style="background:var(--bg-card);border:1px solid var(--border);border-radius:10px">
+            <p class="mb-1"><strong style="color:var(--text-secondary)">Title:</strong> <span style="color:var(--text-primary)">{{ task.title }}</span></p>
+            <p class="mb-1"><strong style="color:var(--text-secondary)">Project:</strong> <span style="color:var(--text-primary)">{{ task.project.name }}</span></p>
+            <p class="mb-0"><strong style="color:var(--text-secondary)">Priority:</strong> <span style="color:var(--text-primary)">{{ task.priority.title() }}</span></p>
+          </div>
+          <div class="mb-4">
+            <label class="form-label">Update Status</label>
+            <select class="form-select" name="status">
+              <option value="pending" {% if task.status=='pending' %}selected{% endif %}>⏳ Pending</option>
+              <option value="completed" {% if task.status=='completed' %}selected{% endif %}>✅ Completed</option>
+            </select>
+          </div>
+          {% endif %}
+          <hr style="border-color:var(--border);margin:24px 0">
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-2"></i>Save Changes</button>
+            <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">Cancel</a>
+            {% if current_user.is_admin() %}
+            <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" class="ms-auto" onsubmit="return confirm('Delete?')">
+              <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+            </form>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
