@@ -12,7 +12,7 @@
   <div class="col-lg-8">
     <div class="card">
       <div class="card-body p-4">
-        <form method="POST" action="{{ url_for('tasks.create_task') }}" novalidate>
+        <form method="POST" action="{{ url_for('tasks.create_task') }}" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="mb-3">
             <label class="form-label">Task Title <span class="text-danger">*</span></label>
             <input type="text" class="form-control" name="title" placeholder="e.g. Design login screen" required autofocus>

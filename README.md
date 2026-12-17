@@ -8,8 +8,7 @@ Built with **Python Flask**, **Bootstrap 5**, and **SQLite** — deployable on R
 
 ## 🚀 Live Demo
 
-> **[Live App →](https://your-app.railway.app)**  
-> Default login: `admin` / `admin123`
+> Not deployed yet. See **Deploy on Railway** below.
 
 ---
 
@@ -65,7 +64,7 @@ Full JSON API for external integration:
 ## 🗂️ Project Structure
 
 ```
-smart-task-manager/
+orbit-app/
 ├── app.py                  # App factory, extensions, seed
 ├── models.py               # SQLAlchemy models (User, Project, Task)
 ├── routes/
@@ -106,8 +105,8 @@ smart-task-manager/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/smart-task-manager.git
-cd smart-task-manager
+git clone https://github.com/sanket6757/orbit-app.git
+cd orbit-app
 ```
 
 ### 2. Create virtual environment
@@ -137,7 +136,7 @@ http://localhost:5000
 ```
 
 > ✅ On first run, a default admin account is created automatically:  
-> **Username:** `admin` | **Password:** `admin123`
+> **Username:** `admin`. The password is `ADMIN_PASSWORD` if set; otherwise a random one is printed in the console once.
 
 ---
 
@@ -168,26 +167,16 @@ railway up
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SECRET_KEY` | `orbit-workspace-secret-2024` | Flask session secret (change in production!) |
+| `SECRET_KEY` | random, saved in `instance/` | Flask session secret. Set it in production. |
+| `ADMIN_PASSWORD` | random | Password for the first admin account |
 | `PORT` | `5000` | Server port (set automatically by Railway) |
 | `DATABASE_URL` | `sqlite:///taskmanager.db` | Database URL |
 
 ---
 
-## 🧪 Testing the REST API
+## 🧪 Using the REST API
 
-```bash
-# Get stats (must be logged in via session)
-curl http://localhost:5000/api/stats
-
-# List all tasks
-curl http://localhost:5000/api/tasks
-
-# Create a project (POST)
-curl -X POST http://localhost:5000/api/projects \
-  -H "Content-Type: application/json" \
-  -d '{"name": "New Project", "description": "Test"}'
-```
+The API uses the same login session as the website, so call it from a signed-in browser. POST and PUT bodies must be `application/json`.
 
 ---
 
@@ -203,13 +192,18 @@ curl -X POST http://localhost:5000/api/projects \
 
 ---
 
-## 📋 Default Accounts
+## 📋 Accounts
 
-| Username | Password | Role |
-|----------|----------|------|
-| `admin` | `admin123` | Admin |
+The first run creates one `admin` account (see above). Registration creates member accounts only; an admin can promote them in the Users panel.
 
-> Create member accounts from the registration page or Users panel.
+---
+
+## ✅ Tests
+
+```bash
+pip install pytest
+pytest
+```
 
 ---
 

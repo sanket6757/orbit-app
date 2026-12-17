@@ -175,7 +175,7 @@
               {% else %}<span style="color:var(--text-muted)">—</span>{% endif %}
             </td>
             <td class="text-end">
-              <form method="POST" action="{{ url_for('tasks.toggle_status', task_id=task.id) }}" class="d-inline">
+              <form method="POST" action="{{ url_for('tasks.toggle_status', task_id=task.id) }}" class="d-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-sm btn-outline-{% if task.status=='completed' %}secondary{% else %}success{% endif %}">
                   <i class="bi bi-{% if task.status=='completed' %}arrow-counterclockwise{% else %}check-lg{% endif %}"></i>
                 </button>

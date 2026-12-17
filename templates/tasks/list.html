@@ -84,14 +84,14 @@
             </td>
             <td class="text-end">
               <div class="d-flex gap-1 justify-content-end">
-                <form method="POST" action="{{ url_for('tasks.toggle_status', task_id=task.id) }}">
+                <form method="POST" action="{{ url_for('tasks.toggle_status', task_id=task.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-sm btn-outline-{% if task.status=='completed' %}secondary{% else %}success{% endif %}">
                     <i class="bi bi-{% if task.status=='completed' %}arrow-counterclockwise{% else %}check-lg{% endif %}"></i>
                   </button>
                 </form>
                 <a href="{{ url_for('tasks.edit_task', task_id=task.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
                 {% if current_user.is_admin() %}
-                <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete?')">
+                <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
                 </form>
                 {% endif %}

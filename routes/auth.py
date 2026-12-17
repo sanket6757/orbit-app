@@ -39,7 +39,10 @@ def login():
             login_user(user, remember=True)
             flash(f'Welcome back, {user.username}! 👋', 'success')
             next_page = request.args.get('next')
-            return redirect(next_page or url_for('dashboard.index'))
+            # Only follow paths on this site, never another host
+            if not next_page or not next_page.startswith('/') or next_page.startswith('//') or '\\' in next_page:
+                next_page = url_for('dashboard.index')
+            return redirect(next_page)
         else:
             flash('Invalid username or password.', 'danger')
 
@@ -57,7 +60,6 @@ def register():
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '')
         confirm = request.form.get('confirm_password', '')
-        role = request.form.get('role', 'member')
 
         # ── Validations ──────────────────────────────────────────────────────
         errors = []
@@ -73,8 +75,6 @@ def register():
             errors.append('Username already taken.')
         if User.query.filter_by(email=email).first():
             errors.append('Email already registered.')
-        if role not in ('admin', 'member'):
-            role = 'member'
 
         if errors:
             for e in errors:
@@ -82,7 +82,7 @@ def register():
             return render_template('register.html')
 
         # ── Create user ──────────────────────────────────────────────────────
-        user = User(username=username, email=email, role=role)
+        user = User(username=username, email=email, role='member')
         user.set_password(password)
         db.session.add(user)
         db.session.commit()

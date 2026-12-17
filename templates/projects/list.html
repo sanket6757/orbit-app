@@ -64,7 +64,7 @@
             </a>
             {% if current_user.is_admin() %}
             <form method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}"
-                  onsubmit="return confirm('Delete {{ project.name }}? All tasks will be removed.')">
+                  onsubmit="return confirm('Delete {{ project.name }}? All tasks will be removed.')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
             </form>
             {% endif %}

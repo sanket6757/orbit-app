@@ -31,6 +31,32 @@ def admin_only():
     return None
 
 
+def validate(data):
+    """Return an error message for a bad project or task field, else None."""
+    if not isinstance(data, dict):
+        return 'A JSON object is required'
+    for field in ('name', 'title'):
+        if field in data and not (isinstance(data[field], str) and data[field].strip()):
+            return f'{field} must be a non-empty string'
+    if data.get('description') is not None and not isinstance(data['description'], str):
+        return 'description must be a string'
+    for field, model in (('project_id', Project), ('assigned_to', User)):
+        value = data.get(field)
+        if value is None:
+            if field == 'project_id' and field in data:
+                return 'project_id cannot be empty'
+            continue
+        if type(value) is not int or db.session.get(model, value) is None:
+            return f'{field} does not exist'
+    if 'status' in data and data['status'] not in ('pending', 'completed'):
+        return 'status must be pending or completed'
+    if 'priority' in data and data['priority'] not in ('low', 'medium', 'high'):
+        return 'priority must be low, medium or high'
+    if data.get('deadline') is not None and not isinstance(data['deadline'], str):
+        return 'Invalid deadline format. Use YYYY-MM-DD'
+    return None
+
+
 # ── Users ──────────────────────────────────────────────────────────────────────
 
 @api_bp.route('/users', methods=['GET'])
@@ -86,7 +112,9 @@ def api_create_project():
         return err
 
     data = request.get_json()
-    if not data or not data.get('name'):
+    if validate(data):
+        return jsonify({'error': validate(data)}), 400
+    if not data.get('name'):
         return jsonify({'error': 'Project name is required'}), 400
 
     project = Project(
@@ -104,6 +132,8 @@ def api_create_project():
 def api_get_project(project_id):
     """GET /api/projects/<id> - Get project detail"""
     project = Project.query.get_or_404(project_id)
+    if not current_user.is_admin() and not any(t.assigned_to == current_user.id for t in project.tasks):
+        return jsonify({'error': 'Access denied'}), 403
     return jsonify({
         'id': project.id,
         'name': project.name,
@@ -152,7 +182,9 @@ def api_create_task():
         return err
 
     data = request.get_json()
-    if not data or not data.get('title') or not data.get('project_id'):
+    if validate(data):
+        return jsonify({'error': validate(data)}), 400
+    if not data.get('title') or not data.get('project_id'):
         return jsonify({'error': 'title and project_id are required'}), 400
 
     deadline = None
@@ -197,6 +229,8 @@ def api_update_task(task_id):
     data = request.get_json()
     if not data:
         return jsonify({'error': 'No data provided'}), 400
+    if validate(data):
+        return jsonify({'error': validate(data)}), 400
 
     if current_user.is_admin():
         if 'title' in data:
@@ -211,7 +245,8 @@ def api_update_task(task_id):
             task.priority = data['priority']
         if 'deadline' in data:
             try:
-                task.deadline = datetime.strptime(data['deadline'], '%Y-%m-%d').date()
+                task.deadline = (datetime.strptime(data['deadline'], '%Y-%m-%d').date()
+                                 if data['deadline'] else None)
             except ValueError:
                 return jsonify({'error': 'Invalid deadline format'}), 400
 

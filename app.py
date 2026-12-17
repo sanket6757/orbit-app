@@ -4,8 +4,10 @@ Initializes Flask app, extensions, and registers all blueprints.
 """
 
 import os
+import secrets
 from flask import Flask
 from flask_login import LoginManager
+from flask_wtf.csrf import CSRFProtect
 from models import db, User
 
 # ── Blueprint imports ──────────────────────────────────────────────────────────
@@ -17,12 +19,32 @@ from routes.users import users_bp
 from routes.api import api_bp
 
 
-def create_app():
+csrf = CSRFProtect()
+
+
+def load_secret_key(app):
+    """Use SECRET_KEY if set, else a random key kept in the instance folder."""
+    if os.environ.get('SECRET_KEY'):
+        return os.environ['SECRET_KEY']
+    os.makedirs(app.instance_path, exist_ok=True)
+    path = os.path.join(app.instance_path, 'secret_key')
+    try:
+        with open(path, 'x') as f:
+            f.write(secrets.token_hex(32))
+    except FileExistsError:
+        pass
+    with open(path) as f:
+        return f.read()
+
+
+def create_app(config=None):
     """Application factory: creates and configures the Flask app."""
     app = Flask(__name__)
 
     # ── Configuration ──────────────────────────────────────────────────────────
-    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'orbit-workspace-secret-2024')
+    app.config['SECRET_KEY'] = load_secret_key(app)
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
 
     # SQLite database stored in instance folder
     basedir = os.path.abspath(os.path.dirname(__file__))
@@ -31,9 +53,11 @@ def create_app():
         'sqlite:///' + os.path.join(basedir, 'orbit.db')
     )
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config.update(config or {})
 
     # ── Initialize extensions ──────────────────────────────────────────────────
     db.init_app(app)
+    csrf.init_app(app)
 
     # Flask-Login setup
     login_manager = LoginManager()
@@ -54,6 +78,9 @@ def create_app():
     app.register_blueprint(tasks_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(api_bp, url_prefix='/api')
+    # The JSON API accepts only application/json bodies, which other sites
+    # cannot send without CORS permission.
+    csrf.exempt(api_bp)
 
     # ── Create tables and seed default admin ───────────────────────────────────
     with app.app_context():
@@ -65,16 +92,20 @@ def create_app():
 
 def seed_default_admin():
     """
-    Creates a default admin account on first run if no users exist.
-    Credentials: admin / admin123
+    Creates the first admin account if no users exist.
+    The password comes from ADMIN_PASSWORD, or is generated and printed once.
     """
-    from models import User
     if User.query.count() == 0:
+        password = os.environ.get('ADMIN_PASSWORD')
+        generated = not password
+        if generated:
+            password = secrets.token_urlsafe(12)
         admin = User(username='admin', email='admin@taskmanager.com', role='admin')
-        admin.set_password('admin123')
+        admin.set_password(password)
         db.session.add(admin)
         db.session.commit()
-        print("✅ Default admin created → username: admin | password: admin123")
+        if generated:
+            print(f"Admin account created. Username: admin  Password: {password}", flush=True)
 
 
 # ── Run the app ────────────────────────────────────────────────────────────────
@@ -82,5 +113,5 @@ app = create_app()
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
-    debug = os.environ.get('FLASK_ENV', 'development') == 'development'
+    debug = os.environ.get('FLASK_DEBUG') == '1'
     app.run(host='0.0.0.0', port=port, debug=debug)

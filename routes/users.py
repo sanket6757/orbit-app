@@ -5,7 +5,7 @@ Lists all users and allows role/account management.
 
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
-from models import db, User
+from models import db, User, Task, Project
 from functools import wraps
 
 users_bp = Blueprint('users', __name__, url_prefix='/users')
@@ -60,6 +60,9 @@ def delete_user(user_id):
         return redirect(url_for('users.list_users'))
 
     username = user.username
+    # Keep their work: unassign tasks and hand projects to the deleting admin
+    Task.query.filter_by(assigned_to=user.id).update({'assigned_to': None})
+    Project.query.filter_by(created_by=user.id).update({'created_by': current_user.id})
     db.session.delete(user)
     db.session.commit()
     flash(f'User "{username}" deleted.', 'info')

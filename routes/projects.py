@@ -80,6 +80,8 @@ def project_detail(project_id):
             project_id=project_id,
             assigned_to=current_user.id
         ).all()
+        if not tasks:
+            abort(403)
 
     members = User.query.filter_by(role='member').all()
     return render_template('projects/detail.html', project=project, tasks=tasks, members=members)
